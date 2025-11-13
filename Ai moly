@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moly - Universal AI Assistant (English & Bengali)</title>
+    <style>
+        /* Base Reset and Global Styling */
+        :root {
+            --color-primary: #007bff;
+            --color-secondary: #fce4ec; /* Light pink/red for AI message warning */
+            --color-user: #1f64c6;
+            --color-bg-light: #f4f6f9;
+            --color-bg-white: #ffffff;
+            --color-text: #333;
+            --color-offline: #dc3545; /* Red for offline warning */
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-bg-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Chat Container */
+        #chat-container {
+            width: 100%;
+            max-width: 768px;
+            height: 90vh; /* Takes up most of the viewport height */
+            max-height: 900px;
+            background-color: var(--color-bg-white);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: 20px;
+        }
+
+        /* Header */
+        #header {
+            padding: 15px 20px;
+            background-color: var(--color-user);
+            color: white;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-bottom: 3px solid var(--color-secondary);
+            position: relative; /* For status badge and credits button */
+        }
+
+        #status-badge {
+            position: absolute;
+            top: 50%;
+            left: 15px; /* Moved left */
+            transform: translateY(-50%);
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .online {
+            background-color: #28a745; /* Green */
+        }
+
+        .offline {
+            background-color: var(--color-offline); /* Red */
+        }
+        
+        #credits-button {
+            position: absolute;
+            top: 50%;
+            right: 15px;
+            transform: translateY(-50%);
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #credits-button:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+
+        /* Credits Modal Overlay */
+        #credits-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        #credits-content {
+            background-color: var(--color-bg-white);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+        }
+        
+        #credits-content h3 {
+            margin-top: 0;
+            color: var(--color-user);
+            font-size: 1.5rem;
+        }
+        
+        #credits-content p {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--color-text);
+        }
+
+        #close-credits {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #aaa;
+        }
+
+
+        /* Message Display Area */
+        #messages {
+            flex-grow: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--color-primary) var(--color-bg-light);
+        }
+        
+        /* Persistent Message for Info/Warning */
+        .info-message {
+            text-align: center;
+            padding: 10px;
+            margin: 5px auto;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            width: 80%;
+        }
+
+        .offline-warning {
+            background-color: #f8d7da; /* Light red background */
+            color: #721c24; /* Dark red text */
+            border: 1px solid #f5c6cb;
+        }
+
+        /* Input Form */
+        #input-form {
+            display: flex;
+            padding: 15px;
+            border-top: 1px solid #e0e0e0;
+            background-color: var(--color-bg-white);
+        }
+
+        #user-input {
+            flex-grow: 1;
+            padding: 12px 18px;
+            border: 2px solid #ccc;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #user-input:focus {
+            border-color: var(--color-primary);
+        }
+
+        #send-button {
+            width: 50px;
+            height: 50px;
+            margin-left: 10px;
+            border: none;
+            background-color: var(--color-primary);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        #send-button:hover:not(:disabled) {
+            background-color: var(--color-user);
+        }
+
+        #send-button:disabled {
+            background-color: #a0c3e6;
+            cursor: not-allowed;
+        }
+
+        /* Message Bubble Styling */
+        .message-bubble {
+            max-width: 85%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s ease-in-out;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--color-user);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message {
+            align-self: flex-start;
+            background-color: var(--color-bg-light);
+            color: var(--color-text);
+            border-bottom-left-radius: 4px;
+            padding-bottom: 25px; /* Space for sources */
+            position: relative;
+        }
+
+        .ai-message strong {
+            color: var(--color-user);
+        }
+
+        .source-tag {
+            position: absolute;
+            bottom: 5px;
+            right: 15px;
+            font-size: 0.75rem;
+            color: #666;
+            background-color: #e0e0e0;
+            padding: 2px 6px;
+            border-radius: 8px;
+        }
+        
+        .loading-dots {
+            color: #555;
+            font-size: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        /* Media Queries for Mobile Responsiveness */
+        @media (max-width: 768px) {
+            #chat-container {
+                height: 100vh;
+                margin: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body ononline="updateStatus(true)" onoffline="updateStatus(false)">
+    <div id="chat-container">
+        <div id="header">
+            <span id="status-badge" class="online">Online</span>
+            Moly - Universal Knowledge Assistant
+            <button id="credits-button" onclick="toggleCredits()">Credits</button>
+        </div>
+        <div id="messages">
+            <!-- Messages are loaded here by JavaScript -->
+        </div>
+        <form id="input-form">
+            <input type="text" id="user-input" placeholder="Type your question here..." autocomplete="off">
+            <button type="submit" id="send-button" disabled>
+                &#10148; <!-- Right arrow icon -->
+            </button>
+        </form>
+    </div>
+
+    <!-- Credits Modal -->
+    <div id="credits-modal" onclick="toggleCredits()">
+        <div id="credits-content" onclick="event.stopPropagation()">
+            <button id="close-credits" onclick="toggleCredits()">&times;</button>
+            <h3>Application Credits</h3>
+            <p>MADE BY TOHIRUL</p>
+        </div>
+    </div>
+    
+    <script>
+        // 🛑 CRITICAL SECURITY WARNING: API KEY EXPOSED 🛑
+        const API_KEY = "AIzaSyC3WXAHv3OtK0w6zyWTtIrHsqYVEbPobTQ"; 
+        const MODEL_NAME = "gemini-2.5-flash-preview-09-2025";
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${API_KEY}`;
+        const CHAT_HISTORY_KEY = 'molyChatHistory'; 
+
+        // UI Elements
+        const form = document.getElementById('input-form');
+        const input = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const messagesContainer = document.getElementById('messages');
+        const statusBadge = document.getElementById('status-badge');
+        const creditsModal = document.getElementById('credits-modal');
+
+        // State
+        let retryCount = 0;
+        const MAX_RETRIES = 3;
+        let chatHistory = []; 
+
+        // --- Utility Functions ---
+
+        // Function to toggle the credits modal
+        function toggleCredits() {
+            creditsModal.style.display = creditsModal.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        // Function to create and display a message bubble
+        function addMessage(text, sender, sources = []) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message-bubble', sender === 'user' ? 'user-message' : 'ai-message');
+            
+            // Convert simple markdown bolding for display
+            let content = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            content = content.replace(/\n/g, '<br>');
+
+            messageDiv.innerHTML = content;
+            
+            if (sender === 'ai' && sources.length > 0) {
+                // Add grounding sources
+                const sourceText = sources.map((s, i) => 
+                    `<a href="${s.uri}" target="_blank" title="${s.title}">[${i + 1}]</a>`
+                ).join(' ');
+
+                const sourceTag = document.createElement('span');
+                sourceTag.classList.add('source-tag');
+                sourceTag.innerHTML = `Sources: ${sourceText}`;
+                messageDiv.appendChild(sourceTag);
+            }
+
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageDiv;
+        }
+
+        // Function to save history to localStorage
+        function saveHistory() {
+            try {
+                localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory));
+            } catch (e) {
+                console.error("Error saving chat history to localStorage:", e);
+            }
+        }
+
+        // Function to load history from localStorage and display
+        function loadHistory() {
+            messagesContainer.innerHTML = ''; // Clear existing messages
+            try {
+                const historyString = localStorage.getItem(CHAT_HISTORY_KEY);
+                if (historyString) {
+                    chatHistory = JSON.parse(historyString);
+                    // Re-render all messages from history
+                    chatHistory.forEach(msg => {
+                        addMessage(msg.text, msg.sender, msg.sources || []);
+                    });
+                } else {
+                    // Initial welcome message if no history exists
+                    chatHistory.push({
+                        text: "Hello! I am **Moly**, your AI assistant, capable of answering questions in **English** and **বাংলা** (Bengali) across Math, Science, History, and current events. **Ask me anything!**",
+                        sender: 'ai',
+                        sources: []
+                    });
+                     chatHistory.push({
+                        text: "⚠️ **Security Notice:** This app exposes its API key. Use for testing only.",
+                        sender: 'ai',
+                        sources: []
+                    });
+                    saveHistory();
+                    loadHistory(); // Re-run to display the new welcome message
+                }
+            } catch (e) {
+                console.error("Error loading chat history:", e);
+                chatHistory = []; // Reset if parsing fails
+            }
+        }
+
+        // Function to update online/offline status
+        function updateStatus(isOnline) {
+            if (isOnline) {
+                statusBadge.textContent = 'Online';
+                statusBadge.className = 'online';
+                // Remove offline warning if present
+                const warning = document.getElementById('offline-warning');
+                if (warning) warning.remove();
+
+            } else {
+                statusBadge.textContent = 'Offline';
+                statusBadge.className = 'offline';
+                // Add offline warning to message container
+                if (!document.getElementById('offline-warning')) {
+                    const warningDiv = document.createElement('div');
+                    warningDiv.id = 'offline-warning';
+                    warningDiv.classList.add('info-message', 'offline-warning');
+                    warningDiv.innerHTML = '🔴 **OFFLINE MODE:** New questions cannot be answered. Please reconnect to the internet to use the AI.';
+                    messagesContainer.prepend(warningDiv);
+                }
+            }
+            // Update button disabled state based on connection status and input
+            sendButton.disabled = !isOnline || input.value.trim().length === 0;
+            input.placeholder = isOnline ? "Type your question here..." : "Offline. Reconnect to send messages.";
+        }
+
+        // --- API Call Logic ---
+
+        async function callGeminiAPI(prompt) {
+            const systemPrompt = "You are an AI assistant named Moly. You are fluent in English and Bengali and provide concise, accurate answers across all subjects (math, science, history, literature, general knowledge, etc.). Use Google Search grounding to provide up-to-date and factual information whenever possible.";
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const delay = Math.pow(2, retryCount) * 1000 + (Math.random() * 500); 
+            await new Promise(resolve => setTimeout(resolve, delay));
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API returned status ${response.status}`);
+                }
+                
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                    throw new Error("Received empty or malformed response from the AI.");
+                }
+
+                const text = candidate.content.parts[0].text;
+                
+                let sources = [];
+                const groundingMetadata = candidate.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(source => source.uri && source.title);
+                }
+                
+                retryCount = 0; 
+                return { text, sources };
+
+            } catch (error) {
+                console.error("Attempt failed:", error);
+                if (retryCount < MAX_RETRIES) {
+                    retryCount++;
+                    console.log(`Retrying in ${Math.pow(2, retryCount)} seconds...`);
+                    return callGeminiAPI(prompt); 
+                } else {
+                    retryCount = 0; 
+                    throw new Error("Failed to connect to the AI after multiple retries.");
+                }
+            }
+        }
+
+        // --- Event Handlers & Initialization ---
+
+        // Handle input change to enable/disable button
+        input.addEventListener('input', () => {
+            const isOnline = navigator.onLine;
+            sendButton.disabled = !isOnline || input.value.trim().length === 0;
+        });
+
+
+        // Handle form submission
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const userText = input.value.trim();
+
+            if (userText === '' || !navigator.onLine) return;
+
+            // 1. Display user message & update history
+            addMessage(userText, 'user');
+            chatHistory.push({ text: userText, sender: 'user', sources: [] });
+            saveHistory();
+
+            input.value = ''; 
+            sendButton.disabled = true;
+            input.disabled = true;
+
+            // 2. Display loading indicator
+            const loadingBubble = addMessage('<span class="loading-dots">...</span>', 'ai');
+
+            // 3. Call AI
+            callGeminiAPI(userText)
+                .then(({ text, sources }) => {
+                    // Remove loading indicator
+                    messagesContainer.removeChild(loadingBubble);
+                    // Display AI response
+                    addMessage(text, 'ai', sources);
+                    
+                    // Update history with AI response
+                    chatHistory.push({ text: text, sender: 'ai', sources: sources });
+                    saveHistory();
+                })
+                .catch(error => {
+                    // Handle API error
+                    messagesContainer.removeChild(loadingBubble);
+                    const errorMsg = `❌ **Error:** Could not get an AI response. (${error.message})`;
+                    addMessage(errorMsg, 'ai');
+                    chatHistory.push({ text: errorMsg, sender: 'ai', sources: [] });
+                    saveHistory();
+                    console.error('Final AI Call Error:', error);
+                })
+                .finally(() => {
+                    input.disabled = false;
+                    // Re-check input value and online status to enable/disable button
+                    updateStatus(navigator.onLine);
+                    input.focus();
+                });
+        });
+        
+        // Initial setup on load
+        window.onload = function() {
+            loadHistory();
+            updateStatus(navigator.onLine);
+            // Ensure status updates if network state changes while browser is open
+            window.addEventListener('online', () => updateStatus(true));
+            window.addEventListener('offline', () => updateStatus(false));
+        }
+
+    </script>
+</body>
+</html>
+
+
